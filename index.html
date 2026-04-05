@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!-- ... 原有 meta 标签 ... -->
+    
+    <title>血压健康管家</title>
+    
+    <!-- ===== 苹果设备主屏幕图标（重点） ===== -->
+    <!-- iPhone / iPad / iPod Touch 通用 -->
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    
+    <!-- 可选：为不同设备指定不同尺寸（苹果会自动选择最合适的） -->
+    <link rel="apple-touch-icon" sizes="120x120" href="apple-touch-icon-120.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="apple-touch-icon-152.png">
+    <link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-167.png">
+    
+    <!-- ===== 备用：标准 favicon（浏览器标签页） ===== -->
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+    
+    <!-- ===== 主屏幕启动画面（可选，提升体验） ===== -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="血压管家">
+    
+    <!-- ===== 主题颜色（影响浏览器地址栏） ===== -->
+    <meta name="theme-color" content="#2c7da0">
+
+<!-- 纯代码生成苹果图标（不需要图片文件） -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%232c7da0'/%3E%3Ctext x='50' y='67' text-anchor='middle' font-size='60' fill='white'%3E❤️%3C/text%3E%3C/svg%3E">
+
+</head>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>血压健康管家 | 全自动响应式设计</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* 全局重置 + 响应式根尺寸 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 动态 rem 基准 (配合移动端缩放，但主要使用vw/vh + 弹性布局) */
+        html {
+            font-size: 16px;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f4f8fe 0%, #e6edf4 100%);
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: max(12px, 2vw) max(12px, 3vw) max(20px, 4vw);
+            min-height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+        }
+
+        /* 主容器 - 自适应最大宽度，在电脑上居中留白 */
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* 头部区域 - 完全弹性 */
+        .hero-section {
+            text-align: center;
+            margin-bottom: clamp(16px, 5vw, 36px);
+        }
+        .hero-title {
+            font-size: clamp(1.8rem, 6vw, 2.5rem);
+            font-weight: 800;
+            background: linear-gradient(125deg, #1a4c6e, #2c7da0);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .hero-title i {
+            font-size: clamp(1.6rem, 5vw, 2.2rem);
+            color: #e25c3e;
+        }
+        .hero-sub {
+            font-size: clamp(0.75rem, 3vw, 0.9rem);
+            color: #4a627a;
+            margin-top: 6px;
+            font-weight: 500;
+        }
+
+        /* 玻璃导航 - 移动友好 */
+        .nav-glass {
+            display: flex;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+            border-radius: 80px;
+            padding: 6px;
+            margin-bottom: clamp(18px, 5vw, 32px);
+            gap: 6px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+        }
+        .nav-btn {
+            flex: 1;
+            text-align: center;
+            padding: 10px 4px;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: clamp(0.75rem, 3.5vw, 0.9rem);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #2c3e66;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .nav-btn i {
+            font-size: clamp(0.85rem, 4vw, 1rem);
+        }
+        .nav-btn.active {
+            background: #ffffff;
+            color: #1f6392;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        /* 移动端缩小内边距 */
+        @media (max-width: 550px) {
+            .nav-btn {
+                padding: 8px 2px;
+            }
+            .nav-btn span {
+                display: inline;
+            }
+        }
+
+        /* 卡片 - 完全响应式内边距 */
+        .card-modern {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            border-radius: clamp(24px, 6vw, 40px);
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+            padding: clamp(18px, 5vw, 28px) clamp(16px, 4vw, 26px);
+            border: 1px solid rgba(255,255,255,0.6);
+            width: 100%;
+            transition: all 0.2s;
+        }
+
+        /* 表单控件自适应 */
+        .input-group {
+            margin-bottom: clamp(16px, 4vw, 22px);
+        }
+        .input-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: #1e3a5f;
+            margin-bottom: 8px;
+            font-size: clamp(0.8rem, 3.5vw, 0.9rem);
+        }
+        input, .datetime-input {
+            width: 100%;
+            padding: clamp(12px, 3.5vw, 15px) clamp(14px, 4vw, 18px);
+            font-size: clamp(0.85rem, 3.8vw, 1rem);
+            border: 1.5px solid #e2edf2;
+            border-radius: 44px;
+            background: white;
+            transition: 0.2s;
+            outline: none;
+        }
+        button {
+            width: 100%;
+            padding: clamp(12px, 3.5vw, 15px);
+            border-radius: 48px;
+            font-weight: 700;
+            font-size: clamp(0.9rem, 4vw, 1rem);
+            gap: 8px;
+        }
+        .btn-outline-danger {
+            background: #f8fafc;
+            color: #5c6f87;
+            border: 1px solid #dce5ec;
+        }
+
+        /* 筛选栏 - 移动端自动竖排 */
+        .filter-bar-modern {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            background: #f8fafd;
+            padding: clamp(12px, 3vw, 18px) clamp(12px, 4vw, 20px);
+            border-radius: 48px;
+            align-items: flex-end;
+        }
+        .filter-item {
+            flex: 1 1 160px;
+            min-width: 130px;
+        }
+        @media (max-width: 640px) {
+            .filter-bar-modern {
+                flex-direction: column;
+                align-items: stretch;
+                border-radius: 32px;
+            }
+            .filter-item {
+                width: 100%;
+            }
+            button#applyTrendBtn, button#applyListFilter, button#resetTrendBtn, button#resetListFilter {
+                width: 100%;
+                margin-top: 6px;
+            }
+        }
+
+        /* 优雅表格 - 水平滚动确保小屏可用 */
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 28px;
+            -webkit-overflow-scrolling: touch;
+            width: 100%;
+        }
+        .elegant-table {
+            width: 100%;
+            min-width: 500px;
+            border-collapse: collapse;
+            font-size: clamp(0.75rem, 3vw, 0.85rem);
+        }
+        .elegant-table th, .elegant-table td {
+            padding: clamp(10px, 2.5vw, 14px) clamp(8px, 2vw, 12px);
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: clamp(0.65rem, 2.8vw, 0.7rem);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        /* 图表容器自适应 */
+        canvas {
+            max-height: 280px;
+            width: 100% !important;
+            height: auto !important;
+        }
+
+        /* 辅助布局 */
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .section-title {
+            font-size: clamp(1.2rem, 5vw, 1.6rem);
+            font-weight: 700;
+            color: #1e4a6e;
+        }
+        .badge-count {
+            background: #eef3fa;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: clamp(0.7rem, 3vw, 0.75rem);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .realtime-tip {
+            font-size: clamp(0.65rem, 2.8vw, 0.7rem);
+            margin-top: 6px;
+            margin-left: 10px;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        /* 双列表单在平板上自动调整 */
+        .two-columns {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .two-columns > div {
+            flex: 1;
+            min-width: 150px;
+        }
+        hr {
+            margin: 16px 0;
+            border-color: #e2edf2;
+        }
+        /* 超大屏舒适限制 */
+        @media (min-width: 1400px) {
+            .card-modern {
+                padding: 32px 36px;
+            }
+        }
+        /* 极小设备调整 */
+        @media (max-width: 420px) {
+            body {
+                padding: 12px 12px 24px;
+            }
+            .hero-title {
+                font-size: 1.6rem;
+            }
+            .nav-btn {
+                font-size: 0.7rem;
+            }
+        }
+        .delete-icon {
+            background: transparent;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 40px;
+            color: #94a3b8;
+        }
+        .delete-icon:active {
+            background: #ffe0e0;
+            color: #e53e3e;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="hero-section">
+        <div class="hero-title">
+            <i class="fas fa-heartbeat"></i> 血压健康管家
+        </div>
+        <div class="hero-sub"><i class="fas fa-mobile-alt"></i> 全自动适配手机/平板/电脑 · 精准时段记录</div>
+    </div>
+
+    <div class="nav-glass">
+        <button class="nav-btn" data-page="record"><i class="fas fa-pen-alt"></i><span> 记录</span></button>
+        <button class="nav-btn" data-page="trend"><i class="fas fa-chart-line"></i><span> 趋势</span></button>
+        <button class="nav-btn active" data-page="list"><i class="fas fa-table-list"></i><span> 记录表</span></button>
+    </div>
+
+    <div id="pageContainer"></div>
+    <div class="realtime-tip" style="justify-content: center; margin-top: 24px;">
+        <i class="fas fa-database"></i> 数据本地存储 · 自动适配屏幕
+    </div>
+</div>
+
+<script>
+    // ---------- 统一存储 KEY (精确到分钟) ----------
+    const STORAGE_KEY = "bp_records_datetime_responsive";
+
+    function getCurrentDateTimeLocal() {
+        const now = new Date();
+        const Y = now.getFullYear();
+        const M = String(now.getMonth() + 1).padStart(2,'0');
+        const D = String(now.getDate()).padStart(2,'0');
+        const h = String(now.getHours()).padStart(2,'0');
+        const m = String(now.getMinutes()).padStart(2,'0');
+        return `${Y}-${M}-${D}T${h}:${m}`;
+    }
+
+    function formatDisplay(dt) {
+        if (!dt) return '';
+        return dt.replace('T', ' ');
+    }
+
+    function getAllRecords() {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        try {
+            let records = JSON.parse(raw);
+            records = records.map(r => {
+                if (!r.id) r.id = Date.now() + '-' + Math.random().toString(36).substr(2,6);
+                if (!r.createdAt) r.createdAt = new Date(r.dateTime).getTime();
+                return r;
+            });
+            records.sort((a,b) => a.dateTime.localeCompare(b.dateTime));
+            return records;
+        } catch(e) { return []; }
+    }
+
+    function saveRecords(records) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        window.dispatchEvent(new CustomEvent('bpDataChanged'));
+    }
+
+    function addRecord(dateTime, systolic, diastolic, hr, notes) {
+        if (!dateTime || !systolic || !diastolic || !hr) {
+            alert("请完整填写日期时间、血压与心率");
+            return false;
+        }
+        let sys = Number(systolic), dia = Number(diastolic), rate = Number(hr);
+        if (isNaN(sys) || isNaN(dia) || isNaN(rate)) { alert("数值无效"); return false; }
+        if (sys < 50 || sys > 250) { alert("收缩压范围 50-250"); return false; }
+        if (dia < 30 || dia > 180) { alert("舒张压范围 30-180"); return false; }
+        if (rate < 30 || rate > 200) { alert("心率范围 30-200"); return false; }
+        if (dia > sys) { alert("舒张压不能高于收缩压"); return false; }
+        const all = getAllRecords();
+        const newItem = {
+            id: Date.now() + '-' + Math.random().toString(36).substring(2,8),
+            dateTime: dateTime,
+            systolic: sys,
+            diastolic: dia,
+            heartRate: rate,
+            notes: notes?.trim() || "",
+            createdAt: Date.now()
+        };
+        all.push(newItem);
+        all.sort((a,b) => a.dateTime.localeCompare(b.dateTime));
+        saveRecords(all);
+        return true;
+    }
+
+    function deleteRecord(id) {
+        let records = getAllRecords();
+        const filtered = records.filter(r => r.id !== id);
+        if (filtered.length !== records.length) saveRecords(filtered);
+    }
+
+    function clearAll() {
+        if (confirm("⚠️ 永久删除所有血压数据？")) {
+            saveRecords([]);
+            return true;
+        }
+        return false;
+    }
+
+    function getStatusStyle(s, d) {
+        if (s < 90 || d < 60) return { text: "偏低", class: "status-low" };
+        if (s >= 140 || d >= 90) return { text: "偏高", class: "status-high" };
+        if (s >= 130 || d >= 85) return { text: "正常高值", class: "status-high" };
+        return { text: "理想血压", class: "status-ideal" };
+    }
+
+    // 动态样式映射
+    const statusMap = {
+        'status-low': { background: '#ffe0e0', color: '#b91c1c' },
+        'status-high': { background: '#ffe2d4', color: '#b9511c' },
+        'status-ideal': { background: '#d3f0df', color: '#196f3d' }
+    };
+
+    // ---------- 页面1: 每日血压记录 ----------
+    let liveTimer = null;
+    function clearTimer() { if(liveTimer) { clearInterval(liveTimer); liveTimer = null; } }
+
+    function renderRecordPage() {
+        clearTimer();
+        const container = document.getElementById('pageContainer');
+        container.innerHTML = `
+            <div class="card-modern">
+                <div class="flex-between"><div class="section-title"><i class="fas fa-notes-medical"></i> 新记录</div><div class="badge-count"><i class="far fa-clock"></i> 精确分钟</div></div>
+                <form id="bpForm">
+                    <div class="input-group">
+                        <div class="input-label"><i class="fas fa-calendar-alt"></i> 日期与时间</div>
+                        <input type="datetime-local" id="recordDateTime" class="datetime-input" step="60" required>
+                        <div class="realtime-tip"><i class="fas fa-sync-alt"></i> <span id="liveTimeDisplay">实时同步</span> · 自动获取当前时刻</div>
+                    </div>
+                    <div class="two-columns">
+                        <div><div class="input-label"><i class="fas fa-arrow-up"></i> 收缩压 (mmHg)</div><input type="number" id="systolic" placeholder="120" step="1" required></div>
+                        <div><div class="input-label"><i class="fas fa-arrow-down"></i> 舒张压 (mmHg)</div><input type="number" id="diastolic" placeholder="80" step="1" required></div>
+                    </div>
+                    <div class="input-group"><div class="input-label"><i class="fas fa-heart"></i> 心率 (bpm)</div><input type="number" id="heartRate" placeholder="72" step="1" required></div>
+                    <div class="input-group"><div class="input-label"><i class="fas fa-pencil-alt"></i> 备注</div><input type="text" id="notes" placeholder="例如：晨起空腹、服药后..."></div>
+                    <button type="submit" id="saveBtn"><i class="fas fa-save"></i> 保存记录</button>
+                    <button type="button" id="clearAllBtn" class="btn-outline-danger" style="margin-top: 12px;"><i class="fas fa-trash-alt"></i> 清空全部数据</button>
+                </form>
+            </div>
+        `;
+        const dtInput = document.getElementById('recordDateTime');
+        if (dtInput) dtInput.value = getCurrentDateTimeLocal();
+        const liveSpan = document.getElementById('liveTimeDisplay');
+        const updateLive = () => {
+            if (liveSpan) liveSpan.innerText = new Date().toLocaleTimeString('zh-CN', {hour12: false});
+            if (dtInput && document.activeElement !== dtInput) dtInput.value = getCurrentDateTimeLocal();
+        };
+        updateLive();
+        liveTimer = setInterval(updateLive, 1000);
+        const form = document.getElementById('bpForm');
+        form?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const dt = document.getElementById('recordDateTime').value;
+            const sys = document.getElementById('systolic').value;
+            const dia = document.getElementById('diastolic').value;
+            const hr = document.getElementById('heartRate').value;
+            const notes = document.getElementById('notes').value;
+            if (addRecord(dt, sys, dia, hr, notes)) {
+                document.getElementById('notes').value = '';
+                const btn = document.getElementById('saveBtn');
+                const old = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check-circle"></i> 已保存！';
+                setTimeout(() => btn.innerHTML = old, 1300);
+            }
+        });
+        document.getElementById('clearAllBtn')?.addEventListener('click', () => { if(clearAll()) alert("数据已清空"); });
+    }
+
+    // ---------- 页面2: 趋势分析 ----------
+    let trendChart = null;
+    async function renderTrendPage() {
+        clearTimer();
+        const container = document.getElementById('pageContainer');
+        container.innerHTML = `
+            <div class="card-modern">
+                <div class="flex-between"><div class="section-title"><i class="fas fa-chart-scatter"></i> 血压与心率趋势</div><div class="badge-count"><i class="fas fa-chart-line"></i> 按日聚合</div></div>
+                <div class="filter-bar-modern">
+                    <div class="filter-item"><label style="font-size:0.7rem;">起始日期</label><input type="date" id="trendStart" class="datetime-input" style="padding:10px;"></div>
+                    <div class="filter-item"><label style="font-size:0.7rem;">结束日期</label><input type="date" id="trendEnd" class="datetime-input" style="padding:10px;"></div>
+                    <button id="applyTrendBtn" style="width:auto; padding:10px 20px;"><i class="fas fa-filter"></i> 更新图表</button>
+                    <button id="resetTrendBtn" style="width:auto; background:#e9eef3; color:#2c5282;"><i class="fas fa-undo-alt"></i> 重置</button>
+                </div>
+                <canvas id="trendCanvas" style="max-height: 280px; width:100%; margin-top: 12px;"></canvas>
+                <div class="realtime-tip" style="justify-content:center; margin-top:14px;">* 基于每天最后一次记录值绘制趋势</div>
+            </div>
+        `;
+        const startInput = document.getElementById('trendStart');
+        const endInput = document.getElementById('trendEnd');
+        const today = new Date();
+        const endDef = today.toISOString().slice(0,10);
+        const startDef = new Date(today.setDate(today.getDate()-30)).toISOString().slice(0,10);
+        if (startInput) startInput.value = startDef;
+        if (endInput) endInput.value = endDef;
+        
+        function getDailyAggregated(start, end) {
+            const all = getAllRecords();
+            let filtered = all;
+            if (start || end) {
+                filtered = all.filter(r => {
+                    const datePart = r.dateTime.split('T')[0];
+                    if (start && datePart < start) return false;
+                    if (end && datePart > end) return false;
+                    return true;
+                });
+            }
+            const map = new Map();
+            filtered.forEach(r => {
+                const day = r.dateTime.split('T')[0];
+                if (!map.has(day) || map.get(day).dateTime < r.dateTime) map.set(day, r);
+            });
+            return Array.from(map.values()).sort((a,b)=>a.dateTime.localeCompare(b.dateTime));
+        }
+        function drawChart() {
+            const start = startInput?.value || '';
+            const end = endInput?.value || '';
+            const dailyData = getDailyAggregated(start, end);
+            if (!dailyData.length) {
+                if (trendChart) trendChart.destroy();
+                const ctx = document.getElementById('trendCanvas')?.getContext('2d');
+                if (ctx) { ctx.clearRect(0,0,400,250); ctx.fillStyle = "#8ba0bc"; ctx.fillText("暂无数据，请添加记录", 20, 120); }
+                return;
+            }
+            const labels = dailyData.map(d => d.dateTime.split('T')[0]);
+            const sysData = dailyData.map(d => d.systolic);
+            const diaData = dailyData.map(d => d.diastolic);
+            const hrData = dailyData.map(d => d.heartRate);
+            if (trendChart) trendChart.destroy();
+            const ctx = document.getElementById('trendCanvas').getContext('2d');
+            trendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: '收缩压 (mmHg)', data: sysData, borderColor: '#e25c3e', borderWidth: 3, tension: 0.2, pointRadius: 4, fill: false, yAxisID: 'y' },
+                        { label: '舒张压 (mmHg)', data: diaData, borderColor: '#2c7da0', borderWidth: 3, tension: 0.2, pointRadius: 4, fill: false, yAxisID: 'y' },
+                        { label: '心率 (bpm)', data: hrData, borderColor: '#5e9b6e', borderWidth: 2.5, borderDash: [6,6], tension: 0.2, fill: false, yAxisID: 'y1' }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    plugins: { tooltip: { mode: 'index' }, legend: { position: 'top', labels: { font: { size: 11 } } } },
+                    scales: { y: { title: { display: true, text: '血压 (mmHg)' }, min: 50, max: 200 }, y1: { position: 'right', title: { text: '心率 (bpm)' }, min: 40, max: 160, grid: { drawOnChartArea: false } } }
+                }
+            });
+        }
+        document.getElementById('applyTrendBtn')?.addEventListener('click', drawChart);
+        document.getElementById('resetTrendBtn')?.addEventListener('click', () => {
+            if(startInput) startInput.value = '';
+            if(endInput) endInput.value = '';
+            drawChart();
+        });
+        drawChart();
+    }
+
+    // 页面3: 血压记录表 (带筛选)
+    function renderListPage() {
+        clearTimer();
+        const container = document.getElementById('pageContainer');
+        container.innerHTML = `
+            <div class="card-modern">
+                <div class="flex-between"><div class="section-title"><i class="fas fa-table"></i> 血压记录明细</div><div class="badge-count" id="listCount">0 条</div></div>
+                <div class="filter-bar-modern">
+                    <div class="filter-item"><label><i class="far fa-calendar"></i> 起始时间</label><input type="datetime-local" id="listStart" step="1" class="datetime-input"></div>
+                    <div class="filter-item"><label><i class="far fa-calendar"></i> 结束时间</label><input type="datetime-local" id="listEnd" step="1" class="datetime-input"></div>
+                    <button id="applyListFilter" style="width:auto; padding:10px 20px;"><i class="fas fa-search"></i> 筛选</button>
+                    <button id="resetListFilter" style="width:auto; background:#eef2f9; color:#2c5282;"><i class="fas fa-times-circle"></i> 重置</button>
+                </div>
+                <div class="table-wrapper">
+                    <table class="elegant-table">
+                        <thead><tr><th>日期时间</th><th>血压 (mmHg)</th><th>心率</th><th>状态</th><th>备注</th><th></th></tr></thead>
+                        <tbody id="listTbody"><tr><td colspan="6" style="text-align:center;">加载数据...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+        function renderTable() {
+            const all = getAllRecords();
+            const startVal = document.getElementById('listStart')?.value || '';
+            const endVal = document.getElementById('listEnd')?.value || '';
+            let filtered = all;
+            if (startVal || endVal) {
+                filtered = all.filter(r => {
+                    if (startVal && r.dateTime < startVal) return false;
+                    if (endVal && r.dateTime > endVal) return false;
+                    return true;
+                });
+            }
+            const tbody = document.getElementById('listTbody');
+            if (!tbody) return;
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:40px;"><i class="fas fa-inbox"></i> 暂无数据，请添加记录</td></tr>`;
+                document.getElementById('listCount').innerText = `0 条`;
+                return;
+            }
+            let html = '';
+            filtered.forEach(rec => {
+                const status = getStatusStyle(rec.systolic, rec.diastolic);
+                const styleObj = statusMap[status.class] || statusMap['status-ideal'];
+                const remark = rec.notes ? (rec.notes.length>18 ? rec.notes.slice(0,18)+'…' : rec.notes) : '—';
+                html += `
+                    <tr>
+                        <td style="font-family: monospace;">${formatDisplay(rec.dateTime)}</td>
+                        <td><strong>${rec.systolic}/${rec.diastolic}</strong></td>
+                        <td>${rec.heartRate} bpm</td>
+                        <td><span class="status-badge" style="background:${styleObj.background}; color:${styleObj.color};">${status.text}</span></td>
+                        <td title="${escapeHtml(rec.notes||'')}">${escapeHtml(remark)}</td>
+                        <td><button class="delete-icon" data-id="${rec.id}"><i class="fas fa-trash-can"></i></button></td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+            document.getElementById('listCount').innerText = `${filtered.length} 条记录${(startVal||endVal)?' (筛选后)':''}`;
+            document.querySelectorAll('.delete-icon').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = btn.dataset.id;
+                    if (id && confirm('删除该条记录？')) {
+                        deleteRecord(id);
+                        renderTable();
+                    }
+                });
+            });
+        }
+        document.getElementById('applyListFilter')?.addEventListener('click', renderTable);
+        document.getElementById('resetListFilter')?.addEventListener('click', () => {
+            const s = document.getElementById('listStart');
+            const e = document.getElementById('listEnd');
+            if (s) s.value = '';
+            if (e) e.value = '';
+            renderTable();
+        });
+        renderTable();
+        window.addEventListener('bpDataChanged', () => renderTable(), { once: false });
+    }
+
+    function escapeHtml(str) {
+        if(!str) return '';
+        return str.replace(/[&<>]/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[m] || m));
+    }
+
+    // 演示数据
+    function seedDemo() {
+        const existing = getAllRecords();
+        if (existing.length === 0) {
+            const demo = [];
+            const now = new Date();
+            for (let i = 8; i >= 0; i--) {
+                const d = new Date(now);
+                d.setDate(now.getDate() - i);
+                d.setHours(9 + Math.floor(Math.random() * 8), Math.floor(Math.random() * 60), 0);
+                const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+                demo.push({
+                    id: `demo_${i}`,
+                    dateTime: iso,
+                    systolic: 108 + Math.floor(Math.random() * 28),
+                    diastolic: 68 + Math.floor(Math.random() * 18),
+                    heartRate: 66 + Math.floor(Math.random() * 18),
+                    notes: i === 0 ? "今日记录" : (i === 2 ? "稍感疲劳" : "日常测量"),
+                    createdAt: d.getTime()
+                });
+            }
+            demo.sort((a,b)=>a.dateTime.localeCompare(b.dateTime));
+            saveRecords(demo);
+        }
+    }
+
+    function switchPage(page) {
+        if (trendChart) { trendChart.destroy(); trendChart = null; }
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            if (btn.dataset.page === page) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+        if (page === 'record') renderRecordPage();
+        else if (page === 'trend') renderTrendPage();
+        else renderListPage();
+    }
+
+    function bindNav() {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchPage(btn.dataset.page));
+        });
+    }
+
+    seedDemo();
+    bindNav();
+    switchPage('list');
+</script>
+</body>
+</html>
